@@ -234,6 +234,10 @@ impl<C: Compositor> OpenXrData<C> {
 
     pub fn restart_session(&self) {
         let mut session_guard = self.session_data.0.write().unwrap();
+        let device_layout = self
+            .input
+            .get()
+            .map(|input| input.device_layout(&session_guard));
         self.end_session(&mut session_guard);
 
         let origin = session_guard.current_origin;
@@ -253,8 +257,8 @@ impl<C: Compositor> OpenXrData<C> {
 
         comp.post_session_restart(&session, waiter, stream);
 
-        if let Some(input) = self.input.get() {
-            input.post_session_restart(&session);
+        if let (Some(input), Some(device_layout)) = (self.input.get(), device_layout) {
+            input.post_session_restart(&session, device_layout);
         }
 
         *session_guard = ManuallyDrop::new(session);
